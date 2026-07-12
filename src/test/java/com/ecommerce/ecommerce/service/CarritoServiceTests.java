@@ -3,6 +3,7 @@ package com.ecommerce.ecommerce.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 import java.util.ArrayList;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -58,5 +59,28 @@ class CarritoServiceTests {
   assertThatThrownBy(() -> service.agregarProducto(1, 2))
    .isInstanceOf(StockInsuficienteException.class)
    .hasMessage("El producto \"Teclado\" no tiene stock disponible.");
+ }
+
+ @Test void vaciarDevuelveAlStockLasUnidadesReservadas() {
+  Carrito c = new Carrito(1, new ArrayList<>());
+  Producto p = new Producto(2, "Teclado", 100, 1, null, null);
+  c.getProductos().add(new CarritoProducto(3, c, p, 2));
+  when(carritoRepository.findById(1)).thenReturn(Optional.of(c));
+  when(carritoRepository.save(c)).thenReturn(c);
+  Carrito resultado = service.vaciar(1);
+  assertThat(resultado.getProductos()).isEmpty();
+  assertThat(p.getStock()).isEqualTo(3);
+  verify(productoService).guardar(p);
+ }
+
+ @Test void eliminarDevuelveAlStockLasUnidadesReservadas() {
+  Carrito c = new Carrito(1, new ArrayList<>());
+  Producto p = new Producto(2, "Teclado", 100, 1, null, null);
+  c.getProductos().add(new CarritoProducto(3, c, p, 2));
+  when(carritoRepository.findById(1)).thenReturn(Optional.of(c));
+  service.eliminar(1);
+  assertThat(p.getStock()).isEqualTo(3);
+  verify(productoService).guardar(p);
+  verify(carritoRepository).delete(c);
  }
 }

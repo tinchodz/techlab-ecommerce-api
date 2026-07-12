@@ -82,6 +82,7 @@ public class CarritoService {
     @Transactional
     public Carrito vaciar(Integer id) {
         Carrito carrito = obtenerPorId(id);
+        reintegrarStock(carrito);
         carrito.getProductos().clear();
         return carritoRepository.save(carrito);
     }
@@ -89,6 +90,15 @@ public class CarritoService {
     @Transactional
     public void eliminar(Integer id) {
         Carrito carrito = obtenerPorId(id);
+        reintegrarStock(carrito);
         carritoRepository.delete(carrito);
+    }
+
+    private void reintegrarStock(Carrito carrito) {
+        for (CarritoProducto item : carrito.getProductos()) {
+            Producto producto = item.getProducto();
+            producto.setStock(producto.getStock() + item.getCantidad());
+            productoService.guardar(producto);
+        }
     }
 }
